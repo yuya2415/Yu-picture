@@ -1,0 +1,35 @@
+server:
+  port: 8777
+  servlet:
+    context-path: /api #1.外界访问后端项目的路径--localhost:8777/api
+
+spring:
+  application:
+    name: yu-picture
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver #2.mysql8.0后新数据库驱动，一个类
+    url: jdbc:mysql://localhost:3306/yu_picture #3.idea配置数据源图形界面可以查看数据库连接地址
+    username: root
+    password: 123456
+
+mybatis-plus: #4.mybatis-plus配置,具体安装使用看官方文档。一般是引依赖，在启动类上加注解扫描自己创建的mapper软件包，然后配配置
+  configuration:
+    map-underscore-to-camel-case: false #关闭 MyBatis Plus 的驼峰转下划线
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl #仅在开发环境打印日志，排错
+  global-config:
+    db-config:
+      logic-delete-field: isDelete #逻辑删除字段，数据库表添加的字段，用两个值表示删除状态，不用直接删除导致数据丢失
+      logic-delete-value: 1 #逻辑删除字段值
+      logic-not-delete-value: 0 #逻辑未删除字段值
+
+#5.knife4j配置 --自动生成接口文档--文档位置：项目路径/doc.html
+knife4j:
+  enable: true
+  openapi:
+    title: 接口文档
+    version: 1.0
+    group:
+      default:
+        api-rule: package #扫描的包
+        api-rule-resources:
+          - com.yy.yupicture.controller #扫描的包的引用
