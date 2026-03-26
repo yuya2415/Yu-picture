@@ -27,7 +27,6 @@ import org.springframework.util.StringUtils;
 import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -205,6 +204,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         return queryWrapper;
 
     }
+
+    @Override
+    public boolean isAdmin(User user){
+        if (user == null)
+            return false;
+        return user.getUserRole().equals(UserRoleEnum.ADMIN.getValue());
+    }
+
 
 
 }

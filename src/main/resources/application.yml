@@ -3,6 +3,7 @@ server:
   servlet:
     context-path: /api #1.外界访问后端项目的路径--localhost:8777/api
 
+
 spring:
   application:
     name: yu-picture
@@ -11,6 +12,11 @@ spring:
     url: jdbc:mysql://localhost:3306/yu_picture #3.idea配置数据源图形界面可以查看数据库连接地址
     username: root
     password: 123456
+  profiles:
+    active: local
+  servlet:
+    multipart:
+      max-file-size: 10MB #设置上传文件大小
 
 mybatis-plus: #4.mybatis-plus配置,具体安装使用看官方文档。一般是引依赖，在启动类上加注解扫描自己创建的mapper软件包，然后配配置
   configuration:
