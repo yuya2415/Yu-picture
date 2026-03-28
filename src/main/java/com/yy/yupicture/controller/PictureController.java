@@ -1,8 +1,10 @@
 package com.yy.yupicture.controller;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.yy.yupicture.annotation.AuthCheck;
 import com.yy.yupicture.common.BaseResponse;
 import com.yy.yupicture.common.DeleteRequest;
@@ -12,19 +14,24 @@ import com.yy.yupicture.exception.ErrorCode;
 import com.yy.yupicture.exception.MyException;
 import com.yy.yupicture.exception.ThrowUtil;
 import com.yy.yupicture.model.dto.picture.*;
+import com.yy.yupicture.model.entity.Space;
 import com.yy.yupicture.model.entity.User;
 import com.yy.yupicture.model.enums.PictureReviewStatusEnum;
 import com.yy.yupicture.model.vo.PictureVO;
 import com.yy.yupicture.service.PictureService;
+import com.yy.yupicture.service.SpaceService;
 import com.yy.yupicture.service.UserService;
 import com.yy.yupicture.model.entity.Picture;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.util.DigestUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/picture")
@@ -33,6 +40,75 @@ public class PictureController {
     private PictureService pictureService;
     @Resource
     private UserService userService;
+    @Resource
+    private SpaceService spaceService;
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    private HttpServletRequest request;
+
+    private final Cache<String, String> Local_CACHE = Caffeine.newBuilder()
+            .initialCapacity(1024)
+            .maximumSize(100L)
+            // 5 分钟后过期
+            .expireAfterWrite(5, TimeUnit.MINUTES)
+            .build();
+
+    /**
+     * 获取列表（封装类）多级缓存实现方案
+     *
+     * @param pictureQueryRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/list/page/vo/cache")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageWithCache(@RequestBody PictureQueryRequest pictureQueryRequest, HttpServletRequest request) {
+        long pageNum = pictureQueryRequest.getPageNum();
+        long size = pictureQueryRequest.getPageSize();
+        // 限制爬虫
+        ThrowUtil.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+        // 普通用户默认只能查看已过审的数据
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
+
+        // 构建缓存 key
+        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+        String cacheKey = "yupicture:listPictureVOByPage:" + hashKey;
+        //1.获取本地缓存
+        String cachedValue = Local_CACHE.getIfPresent(cacheKey);
+        if (cachedValue != null) {
+            // 如果缓存命中，返回结果
+            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
+            return ResultUtil.success(cachedPage);
+        }
+        //2.查询分布式缓存redis
+        ValueOperations<String, String> valueOps = stringRedisTemplate.opsForValue();
+        cachedValue = stringRedisTemplate.opsForValue().get(cacheKey);
+        if (cachedValue != null) {
+            // 如果缓存命中，存入本地缓存
+            Local_CACHE.put(cacheKey, cachedValue);
+            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
+            return ResultUtil.success(cachedPage);
+        }
+
+        //3.都为命中，查询数据库
+        Page<Picture> picturePageForRedis = pictureService.page(new Page<>(pageNum, size),
+                pictureService.getQueryWrapper(pictureQueryRequest));
+        // 获取封装类
+        Page<PictureVO> pictureVOPage = pictureService.getPictureVOPage(picturePageForRedis, request);
+        String cacheValue = JSONUtil.toJsonStr(pictureVOPage);
+
+        //更新本地缓存
+        Local_CACHE.put(cacheKey, cacheValue);
+
+        // 存入 Redis 缓存，5 - 10 分钟随机过期，防止雪崩
+        int cacheExpireTime = 300 + RandomUtil.randomInt(0, 300);
+        valueOps.set(cacheKey, cacheValue, cacheExpireTime, TimeUnit.SECONDS);
+
+        // 返回结果
+        return ResultUtil.success(pictureVOPage);
+    }
 
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     @PostMapping("/upload/batch")
@@ -74,15 +150,8 @@ public class PictureController {
      */
     @PostMapping("/delete")
     public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
-        if (deleteRequest == null || deleteRequest.getId() <= 0)
-            throw new MyException(ErrorCode.PARAMS_ERROR);
-        long id = deleteRequest.getId();
-        User loginUser = userService.getLoginUser(request);
-        Picture picture = pictureService.getById(id);
-        ThrowUtil.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR);
-        ThrowUtil.throwIf(!picture.getUserId().equals(loginUser.getId()) && !userService.isAdmin(loginUser), ErrorCode.NO_AUTH_ERROR);
-        boolean b = pictureService.removeById(id);
-        ThrowUtil.throwIf(!b, ErrorCode.OPERATION_ERROR);
+        long pictureId = deleteRequest.getId();
+        pictureService.deletePicture(pictureId, userService.getLoginUser(request));
         return ResultUtil.success(true);
     }
 
@@ -133,6 +202,12 @@ public class PictureController {
             throw new MyException(ErrorCode.PARAMS_ERROR);
         Picture picture = pictureService.getById(id);
         ThrowUtil.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR);
+        Long spaceId = picture.getSpaceId();
+        if(spaceId!=null)
+        {
+            User loginUser = userService.getLoginUser(request);
+            pictureService.checkPictureAuth(picture, loginUser);
+        }
         return ResultUtil.success(pictureService.getPictureVO(picture));
     }
 
@@ -164,8 +239,19 @@ public class PictureController {
 
         //限制爬虫
         ThrowUtil.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
-
-        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.REVIEWING.getValue());
+        Long spaceId=pictureQueryRequest.getSpaceId();
+        if(spaceId!=null)
+        {
+            User loginUser = userService.getLoginUser(request);
+            Space space = spaceService.getById(spaceId);
+            ThrowUtil.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR,"空间不存在");
+            ThrowUtil.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无空间权限");
+        }
+        else {
+            //普通用户只能查看已经过审的公共图片
+            pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+            pictureQueryRequest.setNullSpaceId(true);
+        }
         Page< Picture> page = pictureService.page(new Page<>(current, size),
                 pictureService.getQueryWrapper(pictureQueryRequest));
         return ResultUtil.success(pictureService.getPictureVOPage(page,request));
@@ -181,28 +267,7 @@ public class PictureController {
     @AuthCheck
     @PostMapping("/edit")
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
-        if (pictureEditRequest == null || pictureEditRequest.getId() <= 0)
-            throw new MyException(ErrorCode.PARAMS_ERROR);
-        Picture picture = new Picture();
-        //转换到 Picture
-        BeanUtils.copyProperties(pictureEditRequest,picture);
-
-        picture.setTags(JSONUtil.toJsonStr(pictureEditRequest.getTags()));
-        //更新时间
-        picture.setEditTime(new Date());
-
-        pictureService.validPicture( picture);
-        //判断是否存在
-        Picture oldPicture = pictureService.getById(pictureEditRequest.getId());
-        ThrowUtil.throwIf(oldPicture == null, ErrorCode.NOT_FOUND_ERROR);
-        //判断权限--仅管理员或本人可修改
-        User loginUser = userService.getLoginUser(request);
-        if (!oldPicture.getUserId().equals(loginUser.getId()) && !userService.isAdmin(loginUser))
-            throw new MyException(ErrorCode.NO_AUTH_ERROR);
-        pictureService.fillReviewParamS(picture, loginUser);
-        //修改
-        boolean b = pictureService.updateById(picture);
-        ThrowUtil.throwIf(!b, ErrorCode.OPERATION_ERROR);
+        pictureService.editPicture(pictureEditRequest, userService.getLoginUser(request));
         return ResultUtil.success(true);
     }
 

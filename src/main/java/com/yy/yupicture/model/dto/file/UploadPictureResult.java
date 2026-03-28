@@ -29,4 +29,6 @@ public class UploadPictureResult {
     private Double picScale;
 
     private String picFormat;
+
+    private String thumbnailUrl;
 }

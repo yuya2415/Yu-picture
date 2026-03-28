@@ -60,7 +60,9 @@ public class PictureQueryRequest extends PageRequest {
      * 搜索词
      */
      private String searchText;
-
+/**
+     * 用户id
+     */
      private Long userId;
 
 
@@ -73,8 +75,16 @@ public class PictureQueryRequest extends PageRequest {
      * 审核信息
      */
     private String reviewMessage;
-
+/**
+     * 审核人id
+     */
      private Long reviewerId;
-
-
+     /**
+     * 空间id
+     */
+     private Long spaceId;
+     /**
+     * 是否只查询spaceId为空的数据
+     */
+     private Boolean nullSpaceId;
 }

@@ -87,6 +87,9 @@ public class PictureVO {
      */
     private UserVO user;
 
+    private Long spaceId;
+
+    private String thumbnailUrl;
     /**
      * Tag转换
      *

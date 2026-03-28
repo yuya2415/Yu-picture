@@ -17,6 +17,11 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB #设置上传文件大小
+  redis:
+    database: 0
+    host: localhost
+    port: 6379
+    timeout: 500
 
 mybatis-plus: #4.mybatis-plus配置,具体安装使用看官方文档。一般是引依赖，在启动类上加注解扫描自己创建的mapper软件包，然后配配置
   configuration:

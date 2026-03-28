@@ -115,4 +115,8 @@ public class Picture {
      * 审核时间
      */
     private Date reviewTime;
+
+    private String thumbnailUrl;
+
+    private Long spaceId;
 }
