@@ -5,6 +5,7 @@ import com.yy.yupicture.model.entity.Picture;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -87,9 +88,27 @@ public class PictureVO {
      */
     private UserVO user;
 
+    /**
+     * 空间 id
+     */
     private Long spaceId;
 
+    /**
+     * 缩略图 url
+     */
     private String thumbnailUrl;
+
+    /**
+     * 图片颜色
+     */
+    private String picColor;
+
+    /**
+     * 权限列表
+     */
+    private  List<String> permissionList = new ArrayList<>();
+
+
     /**
      * Tag转换
      *

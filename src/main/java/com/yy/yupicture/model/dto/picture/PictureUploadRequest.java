@@ -18,4 +18,5 @@ public class PictureUploadRequest implements Serializable {
 
     private Long spaceId;
 
+
 }

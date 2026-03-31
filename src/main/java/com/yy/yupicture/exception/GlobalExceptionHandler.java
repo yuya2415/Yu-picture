@@ -1,5 +1,7 @@
 package com.yy.yupicture.exception;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
 import com.yy.yupicture.common.BaseResponse;
 import com.yy.yupicture.common.ResultUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +25,28 @@ public class GlobalExceptionHandler
     {
         log.error("MyException:", e);
         return new BaseResponse<>(e.getCode(), e.getMessage());
+    }
+
+    /**
+     * 拦截未登录异常 - Sa-Token
+     * @param e
+     */
+    @ExceptionHandler(NotLoginException.class)
+    public BaseResponse<?> notLoginExceptionHandler(NotLoginException e)
+    {
+        log.error("NotLoginException:", e);
+        return ResultUtil.error(ErrorCode.NOT_LOGIN_ERROR,e.getMessage());
+    }
+
+    /**
+     * 拦截无权限异常- Sa-Token
+     * @param e
+     */
+    @ExceptionHandler(NotPermissionException.class)
+    public BaseResponse<?> notPermissionExceptionHandler(NotPermissionException e)
+    {
+        log.error("NotPermissionException:", e);
+        return ResultUtil.error(ErrorCode.NO_AUTH_ERROR,e.getMessage());
     }
 
     /**

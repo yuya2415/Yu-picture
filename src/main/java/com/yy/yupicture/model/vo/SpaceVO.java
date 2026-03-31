@@ -4,7 +4,10 @@ import com.yy.yupicture.model.entity.Space;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+
 @Data
 public class SpaceVO {
     private Long id;
@@ -59,7 +62,21 @@ public class SpaceVO {
      */
     private Date updateTime;
 
+    /**
+     * 创建用户信息
+     */
     private UserVO user;
+
+    /**
+     * 空间类型
+     */
+    private Integer spaceType;
+
+
+    /**
+     * 权限列表
+     */
+    private List<String> permissionList = new ArrayList<>();
 
     /**
      * 对象转包装类

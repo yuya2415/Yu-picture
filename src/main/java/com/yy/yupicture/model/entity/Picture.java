@@ -116,7 +116,16 @@ public class Picture {
      */
     private Date reviewTime;
 
+    /**
+     * 缩略图 url
+     */
     private String thumbnailUrl;
-
+/**
+ * 空间 id
+ */
     private Long spaceId;
+   /**
+ * 图片颜色
+ */
+    private String picColor;
 }

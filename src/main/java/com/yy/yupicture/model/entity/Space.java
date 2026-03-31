@@ -74,4 +74,6 @@ public class Space {
      */
     @TableLogic
     private Integer isDelete;
+
+    private Integer spaceType;
 }

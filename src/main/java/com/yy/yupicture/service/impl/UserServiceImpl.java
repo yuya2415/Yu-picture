@@ -1,5 +1,6 @@
 package com.yy.yupicture.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -7,6 +8,7 @@ import com.yy.yupicture.constant.OrderConstant;
 import com.yy.yupicture.constant.UserConstant;
 import com.yy.yupicture.exception.ErrorCode;
 import com.yy.yupicture.exception.MyException;
+import com.yy.yupicture.manager.auth.StpKit;
 import com.yy.yupicture.model.dto.user.UseLoginRequest;
 import com.yy.yupicture.model.dto.user.UserQueryRequest;
 import com.yy.yupicture.model.dto.user.UserRegisterRequest;
@@ -122,7 +124,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         //3. 保存用户登录状态
         request.getSession().setAttribute(UserConstant.USER_LOGIN_STATE, user);
 
-        //4. 返回用户信息
+        //4. 记录用户登录态到Sa_Token，要保证该信息过期和SpringSession一致
+        StpKit.SPACE.login(user.getId());
+        StpKit.SPACE.getSession().set(UserConstant.USER_LOGIN_STATE, user);
 
         return getUserLoginVO(user);
     }

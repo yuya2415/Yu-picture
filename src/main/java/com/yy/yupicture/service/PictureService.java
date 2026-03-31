@@ -2,6 +2,7 @@ package com.yy.yupicture.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yy.yupicture.api.aliyunai.model.CreateOutPaintingTaskResponse;
 import com.yy.yupicture.model.dto.picture.*;
 import com.yy.yupicture.model.entity.User;
 import com.yy.yupicture.model.vo.PictureVO;
@@ -11,6 +12,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
 * @author 86177
@@ -19,6 +21,10 @@ import javax.servlet.http.HttpServletRequest;
 */
 public interface PictureService extends IService<Picture> {
 
+
+    CreateOutPaintingTaskResponse createPictureOutPaintingTask(CreatePictureOutPaintingTaskRequest createPictureOutPaintingTaskRequest, User loginUser);
+
+    List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser);
 
     @Async
     void clearPictureFile(Picture oldPicture);
@@ -85,4 +91,6 @@ public interface PictureService extends IService<Picture> {
     void deletePicture(Long pictureId, User loginUser);
 
     void editPicture(PictureEditRequest pictureEditRequest, User loginUser);
+
+    void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser);
 }

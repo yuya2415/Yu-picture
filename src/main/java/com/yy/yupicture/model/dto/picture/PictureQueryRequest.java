@@ -2,9 +2,12 @@ package com.yy.yupicture.model.dto.picture;
 
 import com.yy.yupicture.common.PageRequest;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
+import java.util.Date;
 import java.util.List;
 
+@EqualsAndHashCode(callSuper = true)
 @Data
 public class PictureQueryRequest extends PageRequest {
     private Long id;
@@ -86,5 +89,14 @@ public class PictureQueryRequest extends PageRequest {
      /**
      * 是否只查询spaceId为空的数据
      */
-     private Boolean nullSpaceId;
+     private boolean nullSpaceId;
+/**
+     * 开始编辑时间
+     */
+     private Date startEditTime;
+     /**
+     * 结束编辑时间
+     */
+     private Date endEditTime;
+
 }
